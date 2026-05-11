@@ -1,17 +1,21 @@
-import sqlite3
+import os
+import psycopg2
 
-conn = sqlite3.connect("messages.db", check_same_thread=False)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+conn = psycopg2.connect(DATABASE_URL)
+
 cursor = conn.cursor()
 
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chat_id INTEGER,
-    message_id INTEGER,
-    user_id INTEGER,
+    id SERIAL PRIMARY KEY,
+    chat_id BIGINT,
+    message_id BIGINT,
+    user_id BIGINT,
     username TEXT,
     text TEXT,
-    is_deleted INTEGER DEFAULT 0
+    is_deleted BOOLEAN DEFAULT FALSE
 )
 """)
 

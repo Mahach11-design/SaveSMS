@@ -13,6 +13,36 @@ async def home():
 
 
 # ─────────────────────────────
+# VIEW MESSAGES
+# ─────────────────────────────
+@app.get("/messages")
+async def get_messages():
+
+    cursor.execute("""
+        SELECT * FROM messages
+        ORDER BY id DESC
+        LIMIT 100
+    """)
+
+    rows = cursor.fetchall()
+
+    result = []
+
+    for row in rows:
+        result.append({
+            "id": row[0],
+            "chat_id": row[1],
+            "message_id": row[2],
+            "user_id": row[3],
+            "username": row[4],
+            "text": row[5],
+            "is_deleted": row[6]
+        })
+
+    return result
+
+
+# ─────────────────────────────
 # TELEGRAM WEBHOOK
 # ─────────────────────────────
 @app.post("/webhook")
@@ -38,7 +68,7 @@ async def webhook(request: Request):
                 text,
                 is_deleted
             )
-            VALUES (?, ?, ?, ?, ?, 0)
+            VALUES (%s, %s, %s, %s, %s, FALSE)
         """, (
             msg["chat"]["id"],
             msg["message_id"],
@@ -52,7 +82,7 @@ async def webhook(request: Request):
         print("SAVED:", msg["message_id"])
 
     # ─────────────────────────────
-    # EDITED MESSAGE
+    # EDIT MESSAGE
     # ─────────────────────────────
     if "edited_message" in data:
 
@@ -60,8 +90,8 @@ async def webhook(request: Request):
 
         cursor.execute("""
             UPDATE messages
-            SET text = ?
-            WHERE chat_id = ? AND message_id = ?
+            SET text = %s
+            WHERE chat_id = %s AND message_id = %s
         """, (
             msg.get("text"),
             msg["chat"]["id"],
@@ -73,7 +103,7 @@ async def webhook(request: Request):
         print("EDITED:", msg["message_id"])
 
     # ─────────────────────────────
-    # BUSINESS MESSAGE DELETE
+    # DELETE MESSAGE
     # ─────────────────────────────
     if "business_message_deleted" in data:
 
@@ -85,8 +115,8 @@ async def webhook(request: Request):
 
             cursor.execute("""
                 UPDATE messages
-                SET is_deleted = 1
-                WHERE chat_id = ? AND message_id = ?
+                SET is_deleted = TRUE
+                WHERE chat_id = %s AND message_id = %s
             """, (
                 chat_id,
                 message_id
