@@ -1,22 +1,43 @@
 from fastapi import FastAPI, Request
 from db import cursor, conn
-from config import BOT_TOKEN
 
 app = FastAPI()
 
 
+# ─────────────────────────────
+# HOME
+# ─────────────────────────────
+@app.get("/")
+async def home():
+    return {"status": "SaveMod backend running"}
+
+
+# ─────────────────────────────
+# TELEGRAM WEBHOOK
+# ─────────────────────────────
 @app.post("/webhook")
 async def webhook(request: Request):
+
     data = await request.json()
 
     print("UPDATE:", data)
 
-    # ───────────── NEW MESSAGE ─────────────
+    # ─────────────────────────────
+    # NEW MESSAGE
+    # ─────────────────────────────
     if "message" in data:
+
         msg = data["message"]
 
         cursor.execute("""
-            INSERT INTO messages (chat_id, message_id, user_id, username, text, is_deleted)
+            INSERT INTO messages (
+                chat_id,
+                message_id,
+                user_id,
+                username,
+                text,
+                is_deleted
+            )
             VALUES (?, ?, ?, ?, ?, 0)
         """, (
             msg["chat"]["id"],
@@ -28,8 +49,13 @@ async def webhook(request: Request):
 
         conn.commit()
 
-    # ───────────── EDIT MESSAGE ─────────────
+        print("SAVED:", msg["message_id"])
+
+    # ─────────────────────────────
+    # EDITED MESSAGE
+    # ─────────────────────────────
     if "edited_message" in data:
+
         msg = data["edited_message"]
 
         cursor.execute("""
@@ -44,22 +70,30 @@ async def webhook(request: Request):
 
         conn.commit()
 
-    # ───────────── DELETE MESSAGE ─────────────
-    if "business_message_deleted" in data:
-        chat_id = data["business_message_deleted"]["chat"]["id"]
+        print("EDITED:", msg["message_id"])
 
-        for msg_id in data["business_message_deleted"]["message_ids"]:
+    # ─────────────────────────────
+    # BUSINESS MESSAGE DELETE
+    # ─────────────────────────────
+    if "business_message_deleted" in data:
+
+        deleted = data["business_message_deleted"]
+
+        chat_id = deleted["chat"]["id"]
+
+        for message_id in deleted["message_ids"]:
+
             cursor.execute("""
                 UPDATE messages
                 SET is_deleted = 1
                 WHERE chat_id = ? AND message_id = ?
-            """, (chat_id, msg_id))
+            """, (
+                chat_id,
+                message_id
+            ))
 
         conn.commit()
 
+        print("DELETED:", deleted)
+
     return {"ok": True}
-
-
-@app.get("/")
-async def home():
-    return {"status": "SaveMod running"}

@@ -5,6 +5,7 @@ cursor = conn.cursor()
 
 cursor.execute("""
 CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     chat_id INTEGER,
     message_id INTEGER,
     user_id INTEGER,
